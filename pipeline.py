@@ -39,6 +39,12 @@ with open(raw_data_path) as f:
         types = None
     dataset = TabularDataset(list(reader), "logs/"+config["dataFileName"]+".log", headers, types, True)
 
+if "removeColumns" in config:
+    dataset.remove_cols(config["removeColumns"])
+
+if "removeRows" in config:
+    dataset.remove_rows(config["removeRows"])
+
 if "missingValuePlaceholders" in config:
     missings = config["missingValuePlaceholders"]
     if isinstance(missings, dict):

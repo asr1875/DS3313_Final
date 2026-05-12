@@ -205,6 +205,12 @@ class TabularDataset:
                 self.types = [self.types[j] for j in range(len(self.types)) if j not in cols_to_remove]
         self.log.write(" SUCCESS;\n")
     
+    def remove_cols(self, cols: Iterable[int|str]) -> None:
+        self.remove_idxs_cols([(0, self.col_to_int(j)) for j in cols])
+    
+    def remove_rows(self, rows: Iterable[int]) -> None:
+        self.remove_idxs_rows([(i, 0) for i in rows])
+
     def keep_cols(self, cols: Iterable[int|str]) -> None:
         cols = {self.col_to_int(col) for col in cols}
         idxs = [(0, col) for col in range(len(self.data[0])) if col not in cols]
@@ -212,7 +218,7 @@ class TabularDataset:
     
     def keep_rows(self, rows: Iterable[int]) -> None:
         rows = set(rows)
-        self.remove_idxs_rows(((0, i) for i in range(len(self.data)) if i not in rows))
+        self.remove_idxs_rows(((i, 0) for i in range(len(self.data)) if i not in rows))
     
     def add_cols(self, cols: Iterable[str]|int, types: Optional[Iterable[Callable[[str], Any]]] = None) -> None:
         if not isinstance(cols, int):
