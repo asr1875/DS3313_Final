@@ -2,9 +2,7 @@
 This module implements data validation rules. `ValidationRule` is the base class, and every other method is a subclass of it.
 `ValidationRule`s specify the rule to be evaluated when instantiated. `ValidationRule` objects may be called, taking a dictionary
 that maps symbols to objects as input, and producing a boolean value as output. Symbols are `str` objects, and the attributes
-of a symbol may accessed using `.`, so `sym.attr` would get attribute `attr` from symbol `sym`. Object attributes are first
-attempted to be accessed using the object's `__getitem__` method, and if that fails, the actual attribute of the object is used.
-This allows either elements of any string indexed collection (e.g. dictionaries) or Python object attributes to be accessed.
+of a symbol may accessed using `.`, so `sym.attr` would get attribute `attr` from symbol `sym`.
 
 Caution: Classes may return objects of a different type when instantiated.
 
@@ -21,6 +19,7 @@ The following concrete rules are implemented in this module:
 10. `AllRule`: Returns `True` when every possible assignment of the specified symbols makes the specified rule `True`.
 11. `ExistsUniqueRule`: `ExistsRule`, but additionally, there may be no other assignment fulfilling the specified rule.
 12. `RenameRule`: Renames specified symbols; then, it applies the specified rule.
+13. `CallRule`: Calls a symbol and assigns the result to a symbol.
 """
 from __future__ import annotations
 from collections.abc import Callable
@@ -39,10 +38,7 @@ def _get_sym(sym: str, vars: dict[str, Any]) -> Any:
             var = vars[component]
             first = False
         else:
-            try:
-                var = var[component]
-            except:
-                var = getattr(var, component)
+            var = getattr(var, component)
     return var
 
 def _set_sym(sym: str, val: Any, vars: dict[str, Any]) -> None:
@@ -54,10 +50,7 @@ def _set_sym(sym: str, val: Any, vars: dict[str, Any]) -> None:
         vars[sym] = val
     else:
         item = _get_sym(split[0], vars)
-        try:
-            item[split[1]] = val
-        except:
-            setattr(item, split[1], val)
+        setattr(item, split[1], val)
 
 class ValidationRule:
     """
@@ -368,7 +361,7 @@ class RenameRule(ValidationRule):
             obj.rule = rule
             return obj
     
-    def __call__(self, vars: dict[str, Any]):
+    def __call__(self, vars: dict[str, Any]) -> bool:
         m_vars = {}
         for k, v in self.mapping.items():
             try:
@@ -378,3 +371,18 @@ class RenameRule(ValidationRule):
             if k not in m_vars and k not in self.mapping:
                 m_vars[k] = v
         return self.rule(m_vars)
+
+class CallRule(ValidationRule):
+    """
+    Applies `rule` after assigning `sym` with `func(*args)`. `sym`, `func`, and each `arg` is a symbol. `sym` may not be an attribute.
+    """
+    def __init__(self, rule: ValidationRule, sym: str, func: str, *args: str):
+        self.rule = rule
+        self.sym = sym
+        self.func = func
+        self.args = args
+    
+    def __call__(self, vars: dict[str, Any]):
+        vc = vars.copy()
+        vc[self.sym] = _get_sym(self.func, vars)(*(_get_sym(sym, vars) for sym in self.args))
+        return self.rule(vc)
