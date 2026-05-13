@@ -53,13 +53,14 @@ as a string that is passed to `eval`.
 22. "exitOnFailedValidation": A boolean, which if true, causes the script to exit on a failed validation rule.
 23. "addColumns": An integer indicating the number of columns to add to the dataset, or an array of column headers to add to the dataset.
 24. "addColumnsTypes": An array of the type names of the added columns.
-25. "transformations": An array of transformations to apply to the data. Each transformation is an object, where the "func" key represents
+25. "addColumnsInitialValues": An array of the initial string value in each column.
+26. "transformations": An array of transformations to apply to the data. Each transformation is an object, where the "func" key represents
 the Python function to apply, and the "type" key represents the scope of transformation: "cell" operates on individual cells, "row" operates
 on entire rows, "column" operates on entire columns, and "dataset" operates on the entire dataset. If the "cells", "rows", or "columns" keys
 are provided (and are compatible with the transformation type), the transformation is limited to those specified units. All three are arrays,
 and for "cells" the elements are arrays of length two specifying the row and column.
-26. "keepColumns": An array of columns to keep at the end of the script.
-27. "keepRows": An array of rows to keep at the end of the script.
+27. "keepColumns": An array of columns to keep at the end of the script.
+28. "keepRows": An array of rows to keep at the end of the script.
 
 # Source Files
 

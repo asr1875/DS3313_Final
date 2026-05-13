@@ -124,7 +124,7 @@ class AndRule(ValidationRule):
         elif len(reduced_rules) == 1:
             return reduced_rules[0]
         else:
-            return super().__new__(cls, *rules)
+            return super().__new__(cls)
         
     def __init__(self, *rules: ValidationRule) -> None:
         rule_list = []
@@ -161,7 +161,7 @@ class OrRule(ValidationRule):
         elif len(reduced_rules) == 1:
             return reduced_rules[0]
         else:
-            return super().__new__(cls, *rules)
+            return super().__new__(cls)
     
     def __init__(self, *rules: ValidationRule) -> None:
         rule_list = []
@@ -198,7 +198,7 @@ class NotRule(ValidationRule):
         elif isinstance(rule, OrRule):
             return AndRule(*(NotRule(r) for r in rule.rules))
         else:
-            return super().__new__(cls, rule)
+            return super().__new__(cls)
 
     def __init__(self, rule: ValidationRule) -> None:
         self.rule = rule
@@ -255,7 +255,7 @@ class ExistsRule(ValidationRule):
         if len(args) == 1 or isinstance(args[-1], (TrueRule, FalseRule)):
             return args[-1]
         else:
-            return super().__new__(cls, *args)
+            return super().__new__(cls)
 
     def __init__(self, *args: str|ValidationRule):
         if len(args) % 2 == 0:
@@ -356,7 +356,7 @@ class RenameRule(ValidationRule):
         if len(s_map) == 0:
             return args[-1]
         else:
-            obj = super().__new__(cls, *args)
+            obj = super().__new__(cls)
             obj.mapping = s_map
             obj.rule = rule
             return obj

@@ -4,8 +4,6 @@ from typing import Any, Callable, Optional, Literal
 from urllib.request import urlopen
 from warnings import warn
 
-from validation import *
-
 def download_dataset(url: str, dest_path: str):
     resp = urlopen(url)
     with open(dest_path, "wb") as f:
@@ -172,6 +170,7 @@ class TabularDataset:
                             s.add(datapoint)
                         continue
                 missing_idxs.append(idx)
+        return missing_idxs
     
     def replace_idxs(self, idxs: Iterable[tuple[int, int]], val: str|Iterable[str]) -> None:
         if isinstance(val, str):
@@ -194,13 +193,15 @@ class TabularDataset:
     def remove_idxs_cols(self, idxs: Iterable[tuple[int, int]]) -> None:
         self.log.write(f"REMOVE COLUMNS: {list(idxs)};")
         cols_to_remove = {idx[1] for idx in idxs}
+        col_names_to_remove = {self.col_to_str(col) for col in cols_to_remove}
         self.data = [[row[j] for j in range(len(row)) if j not in cols_to_remove] for row in self.data]
         if self.headers is not None:
             self.headers = [self.headers[j] for j in range(len(self.headers)) if j not in cols_to_remove]
         if self.types is not None:
             if isinstance(self.types, dict):
-                for col in cols_to_remove:
-                    del self.types[self.col_to_str(col)]
+                for col in col_names_to_remove:
+                    if col in self.types:
+                        del self.types[col]
             else:
                 self.types = [self.types[j] for j in range(len(self.types)) if j not in cols_to_remove]
         self.log.write(" SUCCESS;\n")
@@ -220,19 +221,23 @@ class TabularDataset:
         rows = set(rows)
         self.remove_idxs_rows(((i, 0) for i in range(len(self.data)) if i not in rows))
     
-    def add_cols(self, cols: Iterable[str]|int, types: Optional[Iterable[Callable[[str], Any]]] = None) -> None:
+    def add_cols(self, cols: Iterable[str]|int, types: Optional[Iterable[Callable[[str], Any]]] = None, ivs: Optional[list[str]] = None) -> None:
         if not isinstance(cols, int):
+            self.log.write(f"ADD COLUMNS: {cols};")
             cols = list(cols)
             n_cols = len(cols)
         else:
+            self.log.write(f"ADD COLUMNS: {list(cols)};")
             cols = ["" for j in range(cols)]
             n_cols = cols
         if types is not None:
             types = list(types)
         else:
             types = [str for col in cols]
+        if ivs is None:
+            ivs = ["" for j in range(n_cols)]
         for i in range(len(self.data)):
-            self.data[i] = self.data[i] + ["" for j in range(n_cols)]
+            self.data[i] = self.data[i] + ivs
         if self.headers is not None:
             self.headers = self.headers + cols
         if self.types is not None:
@@ -241,7 +246,7 @@ class TabularDataset:
                     self.types[col] = type
             else:
                 self.types = self.types + types
-                
+        self.log.write(" SUCCESS;\n")
     
     def apply_cell_transform[T](self, transform: Callable[[T],T], rows: Optional[Iterable[int]] = None,
             cols: Optional[Iterable[int|str]] = None, idxs: Optional[Iterable[tuple[int, int]]] = None) -> None:

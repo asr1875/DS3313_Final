@@ -3,8 +3,9 @@ import importlib
 import json
 import os.path
 import sys
+from warnings import warn
 
-from src.datasets import *
+from src.datasets import download_dataset, TabularDataset
 from src.validation import *
 
 with open("config.json", "r") as f:
@@ -61,6 +62,7 @@ if "missingValuePlaceholders" in config:
         m = [set() for i in range(len(dataset.headers))]
         for k in missings:
             m[dataset.headers.index(k)] = set(missings[k])
+        missings = m
     else:
         if isinstance(missings[0], str):
             missings = set(missings)
@@ -178,10 +180,10 @@ def parse_json_val_rule(rule: dict[str, Any]) -> ValidationRule:
         case _: raise ValueError("Unable to parse rule: " + str(rule))
 
 if "validationRules" in config:
-    for idx, rule in config["validationRules"]:
+    for idx, rule in enumerate(config["validationRules"]):
         vars = {"S": dataset}
         if "vars" in rule:
-            for s, v in rule["vars"]:
+            for s, v in rule["vars"].items():
                 vars[s] = eval(v)
         val_rule = parse_json_val_rule(rule["rule"])
         if not val_rule(vars):
@@ -196,7 +198,11 @@ if "addColumns" in config:
         types = [eval(t) for t in types]
     else:
         types = None
-    dataset.add_cols(to_add, types)
+    if "addColumnsInitialValues" in config:
+        ivs = config["addColumnsInitialValues"]
+    else:
+        ivs = None
+    dataset.add_cols(to_add, types, ivs)
 
 if "transformations" in config:
     for transform in config["transformations"]:
@@ -230,5 +236,7 @@ if "keepRows" in config:
 curated_data_path = "data/curated/"+config["dataFileName"]
 with open(curated_data_path, "w") as f:
     writer = csv.writer(f)
+    if dataset.headers is not None:
+        writer.writerow(dataset.headers)
     writer.writerows(dataset.data)
 del dataset

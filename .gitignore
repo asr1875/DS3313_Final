@@ -1,3 +1,4 @@
 logs
 data
 config.json
+src/__pycache__
