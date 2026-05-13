@@ -46,8 +46,14 @@ with open(raw_data_path) as f:
 if "removeColumns" in config:
     dataset.remove_cols(config["removeColumns"])
 
+if "removeColumnsExcept" in config:
+    dataset.keep_cols(config["removeColumnsExcept"])
+
 if "removeRows" in config:
     dataset.remove_rows(config["removeRows"])
+
+if "removeRowsExcept" in config:
+    dataset.keep_rows(config["removeRowsExcept"])
 
 if "missingValuePlaceholders" in config:
     missings = config["missingValuePlaceholders"]
