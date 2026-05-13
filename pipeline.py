@@ -22,7 +22,11 @@ if "imports" in config:
         importlib.import_module(im)
 
 with open(raw_data_path) as f:
-    reader = csv.reader(f)
+    if "csvDialect" in config:
+        dialect = config["csvDialect"]
+    else:
+        dialect = "excel"
+    reader = csv.reader(f, dialect=dialect)
     if "dataContainsHeaders" in config and not config["dataContainsHeaders"]:
         headers = None
     else:
